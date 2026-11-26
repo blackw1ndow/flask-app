@@ -15,6 +15,8 @@ class Config:
     JSON_AS_ASCII = False
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Lab8: журнал SQL-запитів у консоль. Вмикається змінною SQLALCHEMY_ECHO=1 у .env
+    SQLALCHEMY_ECHO = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
     # Лог-файл для повідомлень з форми контактів (lab5)
     CONTACT_LOG_FILE = os.path.join(BASE_DIR, "logs", "contacts.log")
