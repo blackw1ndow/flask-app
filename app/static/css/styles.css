@@ -947,3 +947,54 @@ body.theme-dark {
     margin-bottom: 0.5rem;
     color: #c0392b;
 }
+
+/* ---------- Лабораторна 9 ---------- */
+
+/* Кнопка «Вихід» у меню виглядає як звичайне посилання */
+.nav-logout {
+    margin: 0;
+}
+
+.nav-logout .nav-link {
+    background: none;
+    border: 0;
+    width: 100%;
+    text-align: left;
+}
+
+.auth-switch {
+    margin: 1rem 0 0;
+    text-align: center;
+    font-size: 0.95rem;
+}
+
+.account-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem 2rem;
+    margin: 0;
+    max-width: 560px;
+}
+
+.account-info dt {
+    font-weight: 400;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.account-info dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.users-table th {
+    background: var(--ink);
+    color: #fff;
+}
+
+@media (max-width: 575.98px) {
+    .account-info {
+        grid-template-columns: 1fr;
+    }
+}

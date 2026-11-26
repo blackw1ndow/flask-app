@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Профіль{% endblock %}
+
+{% block header %}
+<div class="profile-head">
+    <div>
+        <p class="cv-kicker mb-1">Ваш профіль</p>
+        <h1 class="cv-name">Вітаємо, {{ user.username }}!</h1>
+        <p class="cv-position mb-0">Ви успішно увійшли в систему.</p>
+    </div>
+    <form method="post" action="{{ url_for('users.logout') }}">
+        <button type="submit" class="btn btn-light">
+            <i class="bi bi-box-arrow-right"></i> Вийти
+        </button>
+    </form>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="cv-section" aria-labelledby="account-heading">
+    <h2 id="account-heading"><i class="bi bi-person-vcard-fill"></i> Дані акаунта</h2>
+    <dl class="account-info">
+        <div><dt>ID</dt><dd>{{ user.id }}</dd></div>
+        <div><dt>Ім'я користувача</dt><dd>{{ user.username }}</dd></div>
+        <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+        <div><dt>Постів</dt><dd>{{ user.posts | length }}</dd></div>
+    </dl>
+</section>
+
+<section class="cv-section" aria-labelledby="links-heading">
+    <h2 id="links-heading"><i class="bi bi-grid-fill"></i> Куди далі</h2>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('posts.create_post') }}" class="btn btn-dark"><i class="bi bi-plus-lg"></i> Новий пост</a>
+        <a href="{{ url_for('users.users_list') }}" class="btn btn-outline-dark"><i class="bi bi-people-fill"></i> Усі користувачі</a>
+        <a href="{{ url_for('users.profile') }}" class="btn btn-outline-dark"><i class="bi bi-sliders"></i> Кукі й тема</a>
+    </div>
+</section>
+{% endblock %}

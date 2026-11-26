@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Профіль{% endblock %}
+{% block title %}Налаштування{% endblock %}
 
 {% block body_class %}theme-{{ theme }}{% endblock %}
 
@@ -9,7 +9,8 @@
 {% block header %}
 <div class="profile-head">
     <div>
-        <h1 class="cv-name"><i class="bi bi-person-circle"></i> Вітаємо, {{ username }}!</h1>
+        <p class="cv-kicker mb-1"><a href="{{ url_for('users.account') }}" class="text-reset">Профіль {{ username }}</a> / налаштування</p>
+        <h1 class="cv-name"><i class="bi bi-sliders"></i> Кукі й тема</h1>
         <p class="cv-position mb-0">Тут ви можете керувати кукі, змінити тему або вийти з системи.</p>
     </div>
     <form method="post" action="{{ url_for('users.logout') }}">

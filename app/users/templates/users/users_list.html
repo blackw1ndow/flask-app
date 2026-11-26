@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Користувачі{% endblock %}
+
+{% block header %}
+<h1 class="cv-name">Список користувачів ({{ users | length }})</h1>
+<p class="cv-position mb-0">Усі зареєстровані на сайті</p>
+{% endblock %}
+
+{% block content %}
+<section class="cv-section" aria-labelledby="users-heading">
+    <h2 id="users-heading"><i class="bi bi-people-fill"></i> Зареєстровано: {{ users | length }}</h2>
+    {% if users %}
+    <div class="table-responsive">
+        <table class="table users-table mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Ім'я користувача</th>
+                    <th scope="col">Email</th>
+                    <th scope="col" class="text-end">Постів</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td class="fw-semibold">{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td class="text-end">{{ user.posts | length }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="mb-0">Користувачів ще немає. <a href="{{ url_for('users.register') }}">Зареєструйтеся першим</a>.</p>
+    {% endif %}
+</section>
+{% endblock %}

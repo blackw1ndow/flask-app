@@ -3,13 +3,11 @@ from functools import wraps
 
 from flask import flash, make_response, redirect, render_template, request, session, url_for
 
-from . import users_bp
+from app import db
 
-# Заглушка замість бази даних: логін -> пароль
-USERS = {
-    "admin": "admin123",
-    "user1": "qwerty",
-}
+from . import users_bp
+from .forms import LoginForm, RegistrationForm
+from .models import User
 
 THEMES = ("light", "dark")
 THEME_COOKIE = "theme"
@@ -22,7 +20,7 @@ def login_required(view):
     """Пускає далі лише користувача, який є в сесії."""
     @wraps(view)
     def wrapper(*args, **kwargs):
-        if "username" not in session:
+        if "user_id" not in session:
             flash("Спершу увійдіть у систему.", "danger")
             return redirect(url_for("users.login"))
         return view(*args, **kwargs)
@@ -44,27 +42,63 @@ def admin():
     return redirect(to_url)
 
 
-# ---------- Вхід, профіль, вихід ----------
+# ---------- Реєстрація, вхід, профіль, вихід ----------
+
+@users_bp.route("/register", methods=["GET", "POST"])
+def register():
+    if "user_id" in session:
+        return redirect(url_for("users.account"))
+
+    form = RegistrationForm()
+    if form.validate_on_submit():
+        user = User(username=form.username.data, email=form.email.data.strip().lower())
+        user.set_password(form.password.data)  # у БД потрапляє лише bcrypt-хеш
+        db.session.add(user)
+        db.session.commit()
+        flash(f"Акаунт {user.username} створено! Тепер можна увійти.", "success")
+        return redirect(url_for("users.login"))
+
+    if request.method == "POST":
+        flash("Реєстрацію не завершено: виправте помилки у формі.", "danger")
+
+    return render_template("users/register.html", title="Реєстрація", form=form)
+
 
 @users_bp.route("/login", methods=["GET", "POST"])
 def login():
-    if "username" in session:
+    if "user_id" in session:
         flash("Ви вже увійшли в систему.", "info")
-        return redirect(url_for("users.profile"))
+        return redirect(url_for("users.account"))
 
-    if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
+    form = LoginForm()
+    if form.validate_on_submit():
+        user = db.session.scalar(db.select(User).filter_by(email=form.email.data.strip().lower()))
 
-        if USERS.get(username) == password and password:
-            session["username"] = username
-            flash(f"Вхід успішний. Вітаємо, {username}!", "success")
-            return redirect(url_for("users.profile"))
+        if user and user.check_password(form.password.data):   # порівняння хешів
+            if user.has_legacy_hash:                             # старий хеш з lab8 -> переводимо на bcrypt
+                user.set_password(form.password.data)
+                db.session.commit()
+            session["user_id"] = user.id
+            session["username"] = user.username
+            flash(f"Вхід успішний. Вітаємо, {user.username}!", "success")
+            return redirect(url_for("users.account"))
 
-        flash("Неправильний логін або пароль. Спробуйте ще раз.", "danger")
-        return redirect(url_for("users.login"))
+        flash("Неправильний email або пароль. Спробуйте ще раз.", "danger")
 
-    return render_template("users/login.html", title="Вхід")
+    return render_template("users/login.html", title="Вхід", form=form)
+
+
+@users_bp.route("/account")
+@login_required
+def account():
+    user = db.session.get(User, session["user_id"])
+    return render_template("users/account.html", title="Профіль", user=user)
+
+
+@users_bp.route("/all")
+def users_list():
+    users = db.session.scalars(db.select(User).order_by(User.id)).all()
+    return render_template("users/users_list.html", title="Користувачі", users=users)
 
 
 @users_bp.route("/profile")
@@ -73,7 +107,7 @@ def profile():
     cookies = sorted(request.cookies.items())
     return render_template(
         "users/profile.html",
-        title="Профіль",
+        title="Налаштування",
         username=session["username"],
         cookies=cookies,
         theme=current_theme(),
@@ -82,6 +116,7 @@ def profile():
 
 @users_bp.route("/logout", methods=["POST"])
 def logout():
+    session.pop("user_id", None)
     session.pop("username", None)
     flash("Ви вийшли з системи.", "info")
     return redirect(url_for("users.login"))

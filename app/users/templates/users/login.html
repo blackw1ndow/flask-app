@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'macros/form_macros.html' import render_field %}
 
 {% block title %}Вхід{% endblock %}
 
@@ -10,20 +11,18 @@
 {% block content %}
 <section class="login-box" aria-labelledby="login-heading">
     <h2 id="login-heading" class="visually-hidden">Форма входу</h2>
-    <form method="post" action="{{ url_for('users.login') }}" novalidate>
-        <div class="mb-3">
-            <label for="username" class="form-label">Ім'я користувача</label>
-            <input type="text" class="form-control" id="username" name="username"
-                   autocomplete="username" required autofocus>
-        </div>
-        <div class="mb-4">
-            <label for="password" class="form-label">Пароль</label>
-            <input type="password" class="form-control" id="password" name="password"
-                   autocomplete="current-password" required>
+    <form method="post" action="{{ url_for('users.login', next=request.args.get('next')) }}" novalidate>
+        {{ form.hidden_tag() }}
+        {{ render_field(form.email, placeholder="name@example.com", autocomplete="email", autofocus=true) }}
+        {{ render_field(form.password, autocomplete="current-password") }}
+        <div class="form-check mb-4">
+            {{ form.remember(class_='form-check-input') }}
+            {{ form.remember.label(class_='form-check-label') }}
         </div>
         <button type="submit" class="btn btn-dark w-100">
-            <i class="bi bi-box-arrow-in-right"></i> Увійти
+            <i class="bi bi-box-arrow-in-right"></i> {{ form.submit.label.text }}
         </button>
     </form>
+    <p class="auth-switch">Ще немає акаунта? <a href="{{ url_for('users.register') }}">Зареєструватися</a></p>
 </section>
 {% endblock %}

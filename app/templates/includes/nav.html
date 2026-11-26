@@ -2,12 +2,11 @@
     ('main.home', url_for('main.home'), 'Головна'),
     ('main.resume', url_for('main.resume'), 'Резюме'),
     ('main.contacts', url_for('main.contacts'), 'Контакти'),
-    ('users.greetings', url_for('users.greetings', name='John', age=30), 'Користувачі'),
     ('products.', url_for('products.products_list'), 'Товари'),
     ('posts.', url_for('posts.list_posts'), 'Пости'),
-    ('users.profile', url_for('users.profile'), 'Профіль'),
 ] %}
 {% set current = request.endpoint or '' %}
+{% set logged_in = session.get('user_id') %}
 
 <div class="cv-nav-wrap sticky-top">
     <nav class="navbar navbar-expand-md navbar-dark cv-nav">
@@ -28,14 +27,28 @@
                     {% endfor %}
                 </ul>
                 <ul class="navbar-nav ms-md-auto page-links">
-                    {% if session.get('username') %}
+                    {% if logged_in %}
                     <li class="nav-item">
-                        <span class="nav-user"><i class="bi bi-person-circle"></i> {{ session['username'] }}</span>
+                        <a class="nav-link {% if current == 'users.users_list' %}active{% endif %}"
+                           href="{{ url_for('users.users_list') }}">Користувачі</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if current in ['users.account', 'users.profile'] %}active{% endif %}"
+                           href="{{ url_for('users.account') }}"><i class="bi bi-person-circle"></i> Профіль</a>
+                    </li>
+                    <li class="nav-item">
+                        <form method="post" action="{{ url_for('users.logout') }}" class="nav-logout">
+                            <button type="submit" class="nav-link"><i class="bi bi-box-arrow-right"></i> Вихід</button>
+                        </form>
                     </li>
                     {% else %}
                     <li class="nav-item">
+                        <a class="nav-link {% if current == 'users.register' %}active{% endif %}"
+                           href="{{ url_for('users.register') }}">Реєстрація</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {% if current == 'users.login' %}active{% endif %}"
-                           href="{{ url_for('users.login') }}"><i class="bi bi-box-arrow-in-right"></i> Увійти</a>
+                           href="{{ url_for('users.login') }}"><i class="bi bi-box-arrow-in-right"></i> Вхід</a>
                     </li>
                     {% endif %}
                 </ul>
