@@ -1,21 +1,16 @@
-from flask import flash, redirect, render_template, request, session, url_for
+from flask import flash, redirect, render_template, request, url_for
+from flask_login import current_user
 from sqlalchemy.orm import joinedload, selectinload
 
 from app import db
-from app.users.models import User
-
 from . import post_bp
 from .forms import DeletePostForm, PostForm
 from .models import CATEGORIES, Post, Tag
 
 
 def session_user_id():
-    """id користувача з БД, ім'я якого збережене в сесії (0, якщо такого немає)."""
-    username = session.get("username")
-    if not username:
-        return 0
-    user = db.session.scalar(db.select(User).filter_by(username=username))
-    return user.id if user else 0
+    """id поточного користувача (Flask-Login) або 0 для Anonymous."""
+    return current_user.id if current_user.is_authenticated else 0
 
 
 def selected_tags(form):
@@ -58,7 +53,7 @@ def detail_post(id):
 def create_post():
     form = PostForm()
     if request.method == "GET":
-        form.author_id.data = session_user_id()  # за замовчуванням автор — користувач із сесії
+        form.author_id.data = session_user_id()  # за замовчуванням автор — той, хто увійшов
 
     if form.validate_on_submit():
         post = Post(

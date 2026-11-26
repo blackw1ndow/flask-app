@@ -1,11 +1,18 @@
+from flask_login import UserMixin
 from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from werkzeug.security import check_password_hash as werkzeug_check
 
-from app import bcrypt, db
+from app import bcrypt, db, login_manager
 
 
-class User(db.Model):
+@login_manager.user_loader
+def load_user(user_id):
+    """Flask-Login зберігає в сесії id як рядок, тому перетворюємо на int."""
+    return db.session.get(User, int(user_id))
+
+
+class User(db.Model, UserMixin):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

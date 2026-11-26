@@ -1,7 +1,8 @@
 import re
-from functools import wraps
+from urllib.parse import urlsplit
 
-from flask import flash, make_response, redirect, render_template, request, session, url_for
+from flask import flash, make_response, redirect, render_template, request, url_for
+from flask_login import current_user, login_required, login_user, logout_user
 
 from app import db
 
@@ -13,18 +14,7 @@ THEMES = ("light", "dark")
 THEME_COOKIE = "theme"
 THEME_MAX_AGE = 60 * 60 * 24 * 365  # рік
 COOKIE_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
-PROTECTED_COOKIES = {"session"}
-
-
-def login_required(view):
-    """Пускає далі лише користувача, який є в сесії."""
-    @wraps(view)
-    def wrapper(*args, **kwargs):
-        if "user_id" not in session:
-            flash("Спершу увійдіть у систему.", "danger")
-            return redirect(url_for("users.login"))
-        return view(*args, **kwargs)
-    return wrapper
+PROTECTED_COOKIES = {"session", "remember_token"}  # сесія і кукі «Запам'ятати мене»
 
 
 @users_bp.route("/hi/<string:name>")  # /users/hi/ivan?age=45
@@ -44,9 +34,19 @@ def admin():
 
 # ---------- Реєстрація, вхід, профіль, вихід ----------
 
+def safe_next_url(target):
+    """Повертає next, лише якщо це адреса на нашому сайті (захист від перенаправлення на чужий сайт)."""
+    if not target:
+        return None
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc or not target.startswith("/"):
+        return None
+    return target
+
+
 @users_bp.route("/register", methods=["GET", "POST"])
 def register():
-    if "user_id" in session:
+    if current_user.is_authenticated:      # авторизованим реєстрація не потрібна
         return redirect(url_for("users.account"))
 
     form = RegistrationForm()
@@ -66,7 +66,7 @@ def register():
 
 @users_bp.route("/login", methods=["GET", "POST"])
 def login():
-    if "user_id" in session:
+    if current_user.is_authenticated:
         flash("Ви вже увійшли в систему.", "info")
         return redirect(url_for("users.account"))
 
@@ -78,10 +78,10 @@ def login():
             if user.has_legacy_hash:                             # старий хеш з lab8 -> переводимо на bcrypt
                 user.set_password(form.password.data)
                 db.session.commit()
-            session["user_id"] = user.id
-            session["username"] = user.username
+            login_user(user, remember=form.remember.data)     # записує id користувача в сесію
             flash(f"Вхід успішний. Вітаємо, {user.username}!", "success")
-            return redirect(url_for("users.account"))
+            # Якщо користувача перекинуло сюди з захищеної сторінки, повертаємо його туди
+            return redirect(safe_next_url(request.args.get("next")) or url_for("users.account"))
 
         flash("Неправильний email або пароль. Спробуйте ще раз.", "danger")
 
@@ -91,11 +91,11 @@ def login():
 @users_bp.route("/account")
 @login_required
 def account():
-    user = db.session.get(User, session["user_id"])
-    return render_template("users/account.html", title="Профіль", user=user)
+    return render_template("users/account.html", title="Профіль", user=current_user)
 
 
 @users_bp.route("/all")
+@login_required
 def users_list():
     users = db.session.scalars(db.select(User).order_by(User.id)).all()
     return render_template("users/users_list.html", title="Користувачі", users=users)
@@ -108,7 +108,7 @@ def profile():
     return render_template(
         "users/profile.html",
         title="Налаштування",
-        username=session["username"],
+        username=current_user.username,
         cookies=cookies,
         theme=current_theme(),
     )
@@ -116,8 +116,7 @@ def profile():
 
 @users_bp.route("/logout", methods=["POST"])
 def logout():
-    session.pop("user_id", None)
-    session.pop("username", None)
+    logout_user()                          # прибирає користувача з сесії (і кукі remember)
     flash("Ви вийшли з системи.", "info")
     return redirect(url_for("users.login"))
 

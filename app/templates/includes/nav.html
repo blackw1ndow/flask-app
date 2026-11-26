@@ -6,7 +6,7 @@
     ('posts.', url_for('posts.list_posts'), 'Пости'),
 ] %}
 {% set current = request.endpoint or '' %}
-{% set logged_in = session.get('user_id') %}
+{% set logged_in = current_user.is_authenticated %}
 
 <div class="cv-nav-wrap sticky-top">
     <nav class="navbar navbar-expand-md navbar-dark cv-nav">
