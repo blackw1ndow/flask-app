@@ -1,57 +1,46 @@
 import unittest
 
-from app import create_app
+from app import create_app, db
+from app.users.models import User
 
 
 class AuthAndCookiesTestCase(unittest.TestCase):
+    """Налаштування профілю (кукі й тема) з lab4 — тепер для користувача з БД."""
 
     def setUp(self):
         self.app = create_app("testing")
         self.client = self.app.test_client()
+        with self.app.app_context():
+            db.create_all()
+            user = User(username="user1", email="user1@example.com")
+            user.set_password("qwerty")
+            db.session.add(user)
+            db.session.commit()
 
-    def login(self, username="user1", password="qwerty"):
+    def tearDown(self):
+        with self.app.app_context():
+            db.session.remove()
+            db.drop_all()
+            db.engine.dispose()
+
+    def login(self, email="user1@example.com", password="qwerty"):
         return self.client.post(
             "/users/login",
-            data={"username": username, "password": password},
+            data={"email": email, "password": password},
             follow_redirects=True,
         )
 
-    # ---------- Вхід і профіль ----------
+    # ---------- Сторінка налаштувань ----------
 
-    def test_login_page_opens(self):
-        response = self.client.get("/users/login")
-        self.assertEqual(response.status_code, 200)
-        self.assertIn('name="username"'.encode(), response.data)
-        self.assertIn('name="password"'.encode(), response.data)
-
-    def test_login_success_redirects_to_profile(self):
-        response = self.login()
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.request.path, "/users/profile")
-        self.assertIn("Вхід успішний".encode(), response.data)
-        self.assertIn(b"user1", response.data)
-        with self.client.session_transaction() as sess:
-            self.assertEqual(sess["username"], "user1")
-
-    def test_login_wrong_password(self):
-        response = self.login(password="wrong")
-        self.assertEqual(response.request.path, "/users/login")
-        self.assertIn("Неправильний логін або пароль".encode(), response.data)
-        with self.client.session_transaction() as sess:
-            self.assertNotIn("username", sess)
-
-    def test_profile_requires_login(self):
+    def test_settings_require_login(self):
         response = self.client.get("/users/profile", follow_redirects=True)
         self.assertEqual(response.request.path, "/users/login")
-        self.assertIn("Спершу увійдіть".encode(), response.data)
 
-    def test_logout(self):
+    def test_settings_page(self):
         self.login()
-        response = self.client.post("/users/logout", follow_redirects=True)
-        self.assertEqual(response.request.path, "/users/login")
-        self.assertIn("Ви вийшли".encode(), response.data)
-        with self.client.session_transaction() as sess:
-            self.assertNotIn("username", sess)
+        response = self.client.get("/users/profile")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Кукі й тема".encode(), response.data)
 
     # ---------- Кукі ----------
 
@@ -119,7 +108,8 @@ class AuthAndCookiesTestCase(unittest.TestCase):
         self.login()
         self.client.get("/users/theme/dark")
         self.client.post("/users/logout")
-        response = self.login()
+        self.login()
+        response = self.client.get("/users/profile")
         self.assertIn(b'class="theme-dark"', response.data)
 
     def test_unknown_theme(self):
