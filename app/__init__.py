@@ -2,6 +2,7 @@ import logging
 import os
 
 from flask import Flask, render_template
+from flask_bcrypt import Bcrypt
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import MetaData
@@ -24,6 +25,7 @@ class Base(DeclarativeBase):
 
 db = SQLAlchemy(model_class=Base)
 migrate = Migrate()
+bcrypt = Bcrypt()
 
 
 def setup_contact_logger(path):
@@ -52,6 +54,7 @@ def create_app(config_name=None):
 
     db.init_app(app)
     migrate.init_app(app, db)
+    bcrypt.init_app(app)
     setup_contact_logger(app.config["CONTACT_LOG_FILE"])
 
     from .views import main_bp

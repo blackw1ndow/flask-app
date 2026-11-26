@@ -1,8 +1,8 @@
 from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import check_password_hash as werkzeug_check
 
-from app import db
+from app import bcrypt, db
 
 
 class User(db.Model):
@@ -17,11 +17,20 @@ class User(db.Model):
     posts: Mapped[list["Post"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
     def set_password(self, raw_password):
-        """Зберігає не сам пароль, а його хеш."""
-        self.password = generate_password_hash(raw_password)
+        """Хешує пароль через Flask-Bcrypt і зберігає хеш (сам пароль не зберігається)."""
+        self.password = bcrypt.generate_password_hash(raw_password).decode("utf-8")
 
     def check_password(self, raw_password):
-        return check_password_hash(self.password, raw_password)
+        """Порівнює введений пароль із хешем у БД."""
+        if self.has_legacy_hash:
+            # Користувачі, створені в lab8, мають хеш werkzeug (pbkdf2/scrypt), а не bcrypt
+            return werkzeug_check(self.password, raw_password)
+        return bcrypt.check_password_hash(self.password, raw_password)
+
+    @property
+    def has_legacy_hash(self):
+        """True, якщо пароль захешовано не bcrypt (хеші bcrypt починаються з $2)."""
+        return not self.password.startswith("$2")
 
     def __repr__(self):
         return f"<User(id={self.id}, username={self.username!r})>"

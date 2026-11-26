@@ -37,6 +37,7 @@ class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
+    BCRYPT_LOG_ROUNDS = 4  # швидше хешування в тестах (за замовчуванням 12)
 
     # Тести не чіпають справжні файли проєкту
     _TMP = os.path.join(tempfile.gettempdir(), "flask-app-tests")
