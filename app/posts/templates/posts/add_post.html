@@ -29,9 +29,17 @@
         {{ render_field(form.content) }}
 
         <div class="row gx-3">
-            <div class="col-sm-6">{{ render_field(form.publish_date) }}</div>
-            <div class="col-sm-6">{{ render_field(form.category) }}</div>
+            <div class="col-sm-4">{{ render_field(form.publish_date) }}</div>
+            <div class="col-sm-4">{{ render_field(form.category) }}</div>
+            <div class="col-sm-4">{{ render_field(form.author_id) }}</div>
         </div>
+
+        {% if form.tags.choices %}
+        {{ render_field(form.tags, size=[form.tags.choices | length, 6] | min) }}
+        <p class="cv-note field-hint">Утримуйте Ctrl (на Mac — Cmd), щоб вибрати кілька тегів.</p>
+        {% else %}
+        <p class="cv-note">Тегів у базі ще немає — додайте їх через <code>flask shell</code>.</p>
+        {% endif %}
 
         <div class="form-check mb-4">
             {{ form.is_active(class_='form-check-input') }}
