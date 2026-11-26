@@ -113,8 +113,7 @@ class PostTestCase(unittest.TestCase):
     def test_default_author_is_user_from_session(self):
         self.add_user("admin")
         self.add_user("user1")
-        with self.client.session_transaction() as sess:
-            sess["username"] = "user1"
+        self.client.post("/users/login", data={"email": "user1@example.com", "password": "secret"})
         text = self.client.get("/post/create").get_data(as_text=True)
         self.assertIn('<option selected value="2">user1</option>', text)
 

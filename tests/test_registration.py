@@ -5,7 +5,7 @@ from app.users.models import User
 
 
 class RegistrationLoginTestCase(unittest.TestCase):
-    """Lab9: реєстрація, вхід за хешем пароля, профіль, список користувачів."""
+    """Lab9: реєстрація, вхід за хешем пароля, Flask-Login, профіль, список користувачів."""
 
     def setUp(self):
         self.app = create_app("testing")
@@ -122,6 +122,29 @@ class RegistrationLoginTestCase(unittest.TestCase):
         self.assertIn("Вітаємо, oscar!", text)
         self.assertIn("oscar@gmail.com", text)
 
+    def test_login_user_puts_id_in_session(self):
+        user_id = self.add_user()
+        self.login()
+        with self.client.session_transaction() as sess:
+            self.assertEqual(sess["_user_id"], str(user_id))   # login_user зберігає id рядком
+
+    def test_remember_me_sets_cookie(self):
+        self.add_user()
+        self.login(remember=True)
+        self.assertIsNotNone(self.client.get_cookie("remember_token"))
+
+    def test_login_redirects_to_next(self):
+        self.add_user()
+        response = self.client.post("/users/login?next=/users/all",
+                                    data={"email": "oscar@gmail.com", "password": "secret1"})
+        self.assertEqual(response.headers["Location"], "/users/all")
+
+    def test_login_ignores_external_next(self):
+        self.add_user()
+        response = self.client.post("/users/login?next=https://evil.example.com/",
+                                    data={"email": "oscar@gmail.com", "password": "secret1"})
+        self.assertEqual(response.headers["Location"], "/users/account")
+
     def test_login_wrong_password(self):
         self.add_user()
         response = self.login(password="wrong")
@@ -152,6 +175,8 @@ class RegistrationLoginTestCase(unittest.TestCase):
         response = self.client.post("/users/logout", follow_redirects=True)
         self.assertEqual(response.request.path, "/users/login")
         self.assertIn("Ви вийшли".encode(), response.data)
+        with self.client.session_transaction() as sess:
+            self.assertNotIn("_user_id", sess)                    # logout_user очистив сесію
         self.assertEqual(self.client.get("/users/account").status_code, 302)
 
     # ---------- Меню ----------
@@ -177,6 +202,24 @@ class RegistrationLoginTestCase(unittest.TestCase):
         text = self.client.get("/users/all").get_data(as_text=True)
         self.assertIn("Список користувачів (2)", text)
         self.assertIn("viktoria_20@gmail.com", text)
+
+    def test_users_list_empty_message(self):
+        """Шаблон списку показує повідомлення, коли користувачів немає."""
+        from flask import render_template
+        with self.app.test_request_context("/users/all"):
+            html = render_template("users/users_list.html", title="Користувачі", users=[])
+        self.assertIn("Список користувачів (0)", html)
+        self.assertIn("Користувачів ще немає", html)
+
+    # ---------- Захист сторінок @login_required ----------
+
+    def test_protected_pages_redirect_to_login(self):
+        for url in ("/users/account", "/users/all", "/users/profile"):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response.headers["Location"].startswith("/users/login?next="), url)
+        page = self.client.get("/users/all", follow_redirects=True)
+        self.assertIn("Будь ласка, увійдіть".encode(), page.data)
 
     def test_register_redirects_logged_in_user(self):
         self.add_user()
