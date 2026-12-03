@@ -27,4 +27,4 @@ def format_datetime(value):
     return value.strftime("%d.%m.%Y %H:%M")
 
 
-from . import views
+from . import models, views  # noqa: E402,F401  models — для Flask-Migrate

@@ -106,3 +106,43 @@
     border-left: 6px solid #c0392b;
     padding: 1.5rem;
 }
+
+/* Теги поста (lab8) */
+.post-tags {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0 0 1.75rem;
+}
+
+.post-tag {
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.25rem 0.75rem;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 999px;
+}
+
+.post-tags-sm {
+    gap: 0.35rem;
+    margin-bottom: 0.9rem;
+}
+
+.post-tags-sm .post-tag {
+    font-size: 0.75rem;
+    padding: 0.1rem 0.55rem;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+}
+
+.post-form select[multiple] {
+    padding: 0.25rem;
+}
+
+.post-form select[multiple] option {
+    padding: 0.3rem 0.5rem;
+}
